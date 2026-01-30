@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Match Parser - Banker of the Day</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0A2625 0%, #103F3E 100%);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #9A7701;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #B5C3C3;
+            margin-bottom: 20px;
+        }
+        
+        .type-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .type-btn {
+            padding: 10px 20px;
+            background: rgba(154, 119, 1, 0.3);
+            border: 2px solid #9A7701;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .type-btn.active {
+            background: #9A7701;
+        }
+        
+        .type-btn:hover {
+            background: rgba(154, 119, 1, 0.5);
+        }
+        
+        .output-section {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #9A7701;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #9A7701;
+        }
+        
+        .results {
+            background: rgba(10, 38, 37, 0.7);
+            border-radius: 5px;
+            padding: 15px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .match {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #9A7701;
+        }
+        
+        .match-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        
+        .league {
+            font-weight: bold;
+            color: #B5C3C3;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .country-flag {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        
+        .status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        .status.live {
+            background: #f40c27;
+        }
+        
+        .status.finished {
+            background: #34c759;
+        }
+        
+        .status.upcoming {
+            background: #9A7701;
+        }
+        
+        .teams {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        
+        .team {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+        
+        .team.home {
+            justify-content: flex-start;
+        }
+        
+        .team.away {
+            justify-content: flex-end;
+            flex-direction: row-reverse;
+            text-align: right;
+        }
+        
+        .team-flag {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        
+        .score {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #9A7701;
+            margin: 0 15px;
+            min-width: 50px;
+            text-align: center;
+        }
+        
+        .prediction {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .tip {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .tip.win {
+            background: #34c759;
+            color: white;
+        }
+        
+        .tip.loss {
+            background: #f40c27;
+            color: white;
+        }
+        
+        .tip.ongoing {
+            background: #9A7701;
+            color: white;
+        }
+        
+        .odds {
+            color: #B5C3C3;
+            font-weight: bold;
+        }
+        
+        .json-output {
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .no-results {
+            text-align: center;
+            color: #B5C3C3;
+            font-style: italic;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #B5C3C3;
+            font-style: italic;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Banker of the Day Parser</h1>
+            <div class="subtitle">Extracts predictions from bankeroftheday.com</div>
+            <div class="type-selector">
+                <button class="type-btn active" onclick="switchType('normal')">Normal</button>
+                <button class="type-btn" onclick="switchType('card')">Cards</button>
+                <button class="type-btn" onclick="switchType('corner')">Corners</button>
+            </div>
+        </header>
+        
+        <div class="output-section">
+            <h2 id="sectionTitle">MATCH PREDICTIONS & JSON</h2>
+            <div class="results" id="results">
+                <p class="loading">Waiting for HTML content...</p>
+            </div>
+            <div class="json-output" id="jsonOutput">{}</div>
+        </div>
+    </div>
+
+    <script>
+        // Variable that will contain the HTML to parse
+        var htmlContentVariable = '';
+        var currentType = 'normal';
+        
+        // Function to set HTML content from Android
+        function setHtmlContent(html) {
+            htmlContentVariable = html;
+            // Automatically parse the HTML when it's set
+            parseAndDisplayResults();
+        }
+        
+        // Function to switch between types
+        function switchType(type) {
+            currentType = type;
+            const buttons = document.querySelectorAll('.type-btn');
+            buttons.forEach(btn => {
+                if (btn.textContent.toLowerCase().includes(type)) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            // Update section title
+            const titleMap = {
+                'normal': 'MATCH PREDICTIONS & JSON',
+                'card': 'CARD PREDICTIONS & JSON',
+                'corner': 'CORNER PREDICTIONS & JSON'
+            };
+            document.getElementById('sectionTitle').textContent = titleMap[type] || 'MATCH PREDICTIONS & JSON';
+            
+            // Re-parse if we have content
+            if (htmlContentVariable) {
+                parseAndDisplayResults();
+            }
+        }
+        
+        // Function to parse HTML and display results
+        function parseAndDisplayResults() {
+            if (!htmlContentVariable) {
+                document.getElementById('results').innerHTML = '<p class="no-results">No HTML content provided</p>';
+                return;
+            }
+            
+            const results = BANKEROFTHEDAY(htmlContentVariable, currentType);
+            displayResults(results);
+        }
+        
+        // BANKEROFTHEDAY Parser - Converts Java code to JavaScript
+        function BANKEROFTHEDAY(html, type) {
+            if (!html) return [];
+
+            try {
+                const jsonArray = [];
+
+                // Padrão mais simples para encontrar seções de liga
+                // Procuramos pela estrutura que começa com a div do cabeçalho da liga
+                const leaguePattern = /<div class="bg-\[#000000\][^>]*>.*?<\/div>\s*<!--\[if BLOCK\]><!\[endif]-->.*?(?=<div class="bg-\[#000000\]|$)/gsi;
+                
+                let leagueMatcher;
+                while ((leagueMatcher = leaguePattern.exec(html)) !== null) {
+                    const leagueBlock = leagueMatcher[0];
+                    
+                    // Extrair nome da liga
+                    let league = "";
+                    const leagueNamePattern = /<h3[^>]*>.*?<span[^>]*>([^<:]+):<\/span>\s*<span[^>]*>([^<]+)<\/span>/gsi;
+                    const leagueNameMatch = leagueNamePattern.exec(leagueBlock);
+                    
+                    if (leagueNameMatch) {
+                        league = leagueNameMatch[1].trim() + ": " + leagueNameMatch[2].trim();
+                    } else {
+                        // Tentar padrão alternativo para mobile
+                        const mobileLeaguePattern = /<h3 class="truncate lg:hidden[^>]*>\s*<span[^>]*>([^<]+)<\/span>/gsi;
+                        const mobileLeagueMatch = mobileLeaguePattern.exec(leagueBlock);
+                        if (mobileLeagueMatch) {
+                            league = mobileLeagueMatch[1].trim();
+                        }
+                    }
+
+                    // Extrair bandeira/logo da liga
+                    let leagueflag = "";
+                    const flagPattern = /<img[^>]*src="([^"]*league\/[^"]*)"[^>]*>/gi;
+                    const flagMatch = flagPattern.exec(leagueBlock);
+                    if (flagMatch) {
+                        leagueflag = flagMatch[1];
+                    }
+
+                    // Encontrar todos os jogos - padrão mais flexível
+                    const gamePattern = /<a[^>]*href="[^"]*bankeroftheday\.com\/view[^"]*"[^>]*>.*?<\/a>/gsi;
+                    let gameMatcher;
+                    
+                    while ((gameMatcher = gamePattern.exec(leagueBlock)) !== null) {
+                        const gameHtml = gameMatcher[0];
+                        const obj = {
+                            league: league,
+                            leagueflag: leagueflag || "https://primatips.com/images/tournament/default.png",
+                            team1: "",
+                            team2: "",
+                            team1flag: "",
+                            team2flag: "",
+                            date: "",
+                            time: "",
+                            scoreteam1: "",
+                            scoreteam2: "",
+                            tip: "",
+                            odd: "",
+                            result: "pending",
+                            status: "UPCOMING"
+                        };
+
+                        // Extrair horário - múltiplas tentativas
+                        const timePattern = />\s*([0-9]{1,2}:[0-9]{2})\s*<\/p>/gi;
+                        const timeMatch = timePattern.exec(gameHtml);
+                        if (timeMatch) {
+                            obj.time = timeMatch[1].trim();
+                        }
+
+                        // Extrair times - abordagem mais robusta
+                        const teams = [];
+                        
+                        // Padrão 1: procurar por imagens de time + texto
+                        const teamWithImgPattern = /<img[^>]*team\/[^"]*"[^>]*>\s*<p class="truncate">([^<]*)/gsi;
+                        let teamWithImgMatch;
+                        
+                        while ((teamWithImgMatch = teamWithImgPattern.exec(gameHtml)) !== null) {
+                            let team = teamWithImgMatch[1].replace(/<span[^>]*>.*<\/span>/g, "").trim();
+                            team = team.replace(/\s*:\s*\d+$/g, "").trim();
+                            if (team) {
+                                teams.push(team);
+                            }
+                        }
+                        
+                        // Padrão 2: fallback - procurar qualquer texto após "truncate"
+                        if (teams.length < 2) {
+                            const teamFallbackPattern = /class="truncate">([^<]*)<\/p>/gsi;
+                            let teamFallbackMatch;
+                            
+                            while ((teamFallbackMatch = teamFallbackPattern.exec(gameHtml)) !== null) {
+                                let team = teamFallbackMatch[1].replace(/<span[^>]*>.*<\/span>/g, "").trim();
+                                team = team.replace(/\s*:\s*\d+$/g, "").trim();
+                                if (team && team.length > 1) {
+                                    teams.push(team);
+                                }
+                            }
+                        }
+
+                        if (teams.length >= 2) {
+                            obj.team1 = teams[0];
+                            obj.team2 = teams[1];
+                        } else {
+                            obj.team1 = teams.length > 0 ? teams[0] : "";
+                            obj.team2 = teams.length > 1 ? teams[1] : "";
+                        }
+
+                        // Extrair tip
+                        let tip = "";
+                        const oddsPattern = /grid grid-cols-3[^>]*>(.*?)<\/div>/gsi;
+                        const oddsMatch = oddsPattern.exec(gameHtml);
+                        
+                        if (oddsMatch) {
+                            const oddsBlock = oddsMatch[1];
+                            
+                            // Extrair tip (está em um <p> com font-bold)
+                            const tipPattern = /<p[^>]*font-bold[^>]*>([^<]+)<\/p>/gi;
+                            const tipMatch = tipPattern.exec(oddsBlock);
+                            if (tipMatch) {
+                                tip = tipMatch[1].trim();
+                            }
+                        }
+                        
+                        // Add type suffix to tip
+                        if (type === "card") {
+                            obj.tip = tip + " cards";
+                        } else if (type === "corner") {
+                            obj.tip = tip + " corners";
+                        } else {
+                            obj.tip = tip;
+                        }
+
+                        // Extrair odds
+                        let odd = "";
+                        if (oddsMatch) {
+                            const oddsBlock = oddsMatch[1];
+                            const values = [];
+                            const valuePattern = /<span>([^<]+)<\/span>/gi;
+                            let valueMatch;
+                            
+                            while ((valueMatch = valuePattern.exec(oddsBlock)) !== null) {
+                                values.push(valueMatch[1].trim());
+                            }
+                            
+                            if (values.length >= 1) {
+                                odd = values[0];
+                            }
+                        }
+                        obj.odd = odd;
+
+                        // Só adiciona se tiver times válidos
+                        if (obj.team1 && obj.team2) {
+                            jsonArray.push(obj);
+                        }
+                    }
+                }
+
+                // Se ainda estiver vazio, tentar uma abordagem mais agressiva
+                if (jsonArray.length === 0) {
+                    return extractBANKEROFTHEDAY2ODDS_AGGRESSIVE(html);
+                }
+
+                return jsonArray;
+            } catch (e) {
+                console.error("Error parsing BANKEROFTHEDAY:", e);
+                return [];
+            }
+        }
+        
+        // Método fallback mais agressivo
+        function extractBANKEROFTHEDAY2ODDS_AGGRESSIVE(html) {
+            try {
+                const jsonArray = [];
+                
+                // Procurar diretamente por links de jogos
+                const gamePattern = /<a[^>]*href="[^"]*bankeroftheday\.com\/view[^"]*"[^>]*>.*?<\/a>/gsi;
+                let gameMatcher;
+                
+                while ((gameMatcher = gamePattern.exec(html)) !== null) {
+                    const gameHtml = gameMatcher[0];
+                    const obj = {
+                        league: "",
+                        leagueflag: "https://primatips.com/images/tournament/default.png",
+                        team1: "",
+                        team2: "",
+                        team1flag: "",
+                        team2flag: "",
+                        date: "",
+                        time: "",
+                        scoreteam1: "",
+                        scoreteam2: "",
+                        tip: "",
+                        odd: "",
+                        result: "pending",
+                        status: "UPCOMING"
+                    };
+                    
+                    // Horário
+                    const timePattern = />\s*([0-9]{1,2}:[0-9]{2})\s*</g;
+                    const timeMatch = timePattern.exec(gameHtml);
+                    if (timeMatch) {
+                        obj.time = timeMatch[1];
+                    }
+                    
+                    // Times - procurar texto entre tags p com truncate
+                    const teams = [];
+                    const teamPattern = /<p[^>]*truncate[^>]*>([^<]*)<\/p>/gi;
+                    let teamMatch;
+                    
+                    while ((teamMatch = teamPattern.exec(gameHtml)) !== null) {
+                        let team = teamMatch[1].replace(/<[^>]*>/g, "").replace(/\s*:\s*\d+/g, "").trim();
+                        if (team) {
+                            teams.push(team);
+                        }
+                    }
+                    
+                    if (teams.length >= 2) {
+                        obj.team1 = teams[0];
+                        obj.team2 = teams[1];
+                        
+                        // Tip e odds
+                        const oddsPattern = /grid-cols-3[^>]*>.*?<p[^>]*>([^<]+)<\/p>.*?<span>([0-9.]+)<\/span>/gsi;
+                        const oddsMatch = oddsPattern.exec(gameHtml);
+                        if (oddsMatch) {
+                            obj.tip = oddsMatch[1];
+                            obj.odd = oddsMatch[2];
+                        }
+                        
+                        jsonArray.push(obj);
+                    }
+                }
+                
+                return jsonArray;
+            } catch (e) {
+                console.error("Error in aggressive parsing:", e);
+                return [];
+            }
+        }
+        
+        // Display results function
+        function displayResults(matches) {
+            const resultsContainer = document.getElementById('results');
+            const jsonOutput = document.getElementById('jsonOutput');
+            
+            if (matches.length === 0) {
+                resultsContainer.innerHTML = '<p class="no-results">No matches found or parsing error occurred</p>';
+                jsonOutput.textContent = '[]';
+                return;
+            }
+            
+            // Display formatted results
+            resultsContainer.innerHTML = '';
+            matches.forEach(match => {
+                const matchEl = document.createElement('div');
+                matchEl.className = 'match';
+                
+                // Determine status class
+                let statusClass = 'upcoming';
+                let statusText = match.status || 'UPCOMING';
+                
+                if (statusText === 'FINISHED') {
+                    statusClass = 'finished';
+                } else if (statusText === 'LIVE') {
+                    statusClass = 'live';
+                } else if (statusText === 'UPCOMING') {
+                    statusClass = 'upcoming';
+                }
+                
+                // Determine tip class
+                let tipClass = '';
+                if (match.result === 'win') {
+                    tipClass = 'win';
+                } else if (match.result === 'loss') {
+                    tipClass = 'loss';
+                } else if (match.result === 'live' || match.result === 'pending') {
+                    tipClass = 'ongoing';
+                }
+                
+                // Prepare display values
+                const score1 = match.scoreteam1 || '-';
+                const score2 = match.scoreteam2 || '-';
+                const time = match.time || '';
+                const league = match.league || 'Unknown League';
+                const tip = match.tip || 'No prediction';
+                const odds = match.odd || 'N/A';
+                
+                matchEl.innerHTML = `
+                    <div class="match-header">
+                        <span class="league">
+                            <img class="country-flag" src="${match.leagueflag}" alt="League flag" onerror="this.style.display='none'">
+                            ${league}
+                        </span>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span>${time}</span>
+                            <span class="status ${statusClass}">${statusText}</span>
+                        </div>
+                    </div>
+                    <div class="teams">
+                        <div class="team home">
+                            <img class="team-flag" src="${match.team1flag}" alt="${match.team1}" onerror="this.style.display='none'">
+                            <span>${match.team1}</span>
+                        </div>
+                        <div class="score">${score1} : ${score2}</div>
+                        <div class="team away">
+                            <img class="team-flag" src="${match.team2flag}" alt="${match.team2}" onerror="this.style.display='none'">
+                            <span>${match.team2}</span>
+                        </div>
+                    </div>
+                    <div class="prediction">
+                        <span class="tip ${tipClass}">${tip}</span>
+                        <span class="odds">Odds: ${odds}</span>
+                    </div>
+                `;
+                
+                resultsContainer.appendChild(matchEl);
+            });
+            
+            // Display JSON output
+            jsonOutput.textContent = JSON.stringify(matches, null, 2);
+        }
+    </script>
+</body>
+</html>
